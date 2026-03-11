@@ -28,7 +28,7 @@ One of the key criteria for selecting an open-source project is the community ac
 The yt-dlp project demonstrates strong liveness indicators as shown in the repository interface image above and also, in the table below:
 
 
-<img width="405" height="177" alt="Screenshot 2026-03-10 175734" src="https://github.com/user-attachments/assets/87537270-82f0-440b-b10b-30f5a738870f" />
+<img width="401" height="191" alt="Screenshot 2026-03-11 120503" src="https://github.com/user-attachments/assets/1abe7123-8295-4295-955c-249a704f3465" />
 
 The indicators in the table above suggest that the project has an active and engaged open-source community, thereby making it suitable for external contributors.
 
@@ -58,6 +58,7 @@ The project was selected for the following reasons:
 * A large number of open issues
 * Clear contribution guidelines: https://github.com/yt-dlp/yt-dlp/blob/master/CONTRIBUTING.md
 * Manageable modular architecture
+
 These characteristics make the project suitable for fulfilling the project requirements of identifying and fixing three issues.
 
 ## 4. Technologies Used
