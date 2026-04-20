@@ -85,3 +85,5 @@ Finally, the new function `_next_sub_lang` is used to give different names to th
 The pull request has been submitted and can be found at:
 
 <https://github.com/yt-dlp/yt-dlp/pull/16488>
+
+They did not accept our pull request as instead of handling the subtitles list where more than one cna have the same language they prefer to fix it before and once the media is download use different name for the duplicates (like "en" and "en-sdh") so the issue will not happen when the subtitles are being processed. So, the solution itself proposed by them is not very different but the place where to apply is.
