@@ -54,14 +54,26 @@ The fix also depends on a helper that already exists in the parent class InfoExt
 
 ## Design of the Fix
 The goal of this fix is to make _get_prop_data work against the new page layout, while keeping its method signature and its return shape exactly the same — so neither of the two _real_extract call sites needs to change.
-The old _get_prop_data finds the JSON in three steps: locate <div id="app">, read its data-page attribute, parse the attribute value as JSON. After Laracasts's page restructure, the <div> no longer exists, and the JSON has moved into the body of a <script> tag. So the fix needs to locate that <script> tag and parse its body 
+The old _get_prop_data finds the JSON in three steps: locate <div id="app">, read its data-page attribute, parse the attribute value as JSON. After Laracasts's page restructure, the <div> no longer exists, and the JSON has moved into the body of a <script> tag. So the fix needs to locate that <script> tag and parse its body instead. This is further seen in the class diagram below:
+
 <img width="624" height="422" alt="Class_dg_before" src="https://github.com/user-attachments/assets/fa290a74-7a76-4649-912d-c4685d31d0e7" />
-instead. This is further seen in the class diagram below:
-![alt](url)
+
+The obvious-looking approach is to swap one DOM helper for another — for example, get_element_by_attribute('data-page', 'app', webpage) — and parse what it returns. We rejected this approach for a specific reason: get_element_by_attribute decodes HTML entities (&gt; → >, &amp; → &, &quot; → ") on the inner text of the element it returns. That is the right behaviour for a normal HTML element, but it is wrong for <script type="application/json">, whose body must be passed through byte-for-byte. The Laracasts payload contains long course descriptions and code snippets with HTML-encoded characters inside JSON string literals. Once &gt; is silently rewritten to > inside one of those strings, the JSON parser hits an unexpected character and json.loads raises an error. The chain collapses back to None, and we are no better off than we started.
+So, the fix must extract the <script> body without HTML entity decoding. The right tool for that is the existing _search_json helper on InfoExtractor. It does exactly what we need: it uses a raw regular expression to extract the text between a start_pattern and an end_pattern, parses the captured group as JSON, and raises a clear ExtractorError if anything fails — much better than the silent None of the old code.
+
+<img width="709" height="488" alt="Class_dg_after" src="https://github.com/user-attachments/assets/8c740e7a-ce39-4254-9ed4-a8c36b2b1972" />
 
 
 ## Fix Source Code
 
+
 ### Observation: Vimeo to Mux CDN Migration
+While testing the fix against the live page, we noticed that Laracasts has also migrated the underlying video CDN from Vimeo to Mux. Every episode in the test series now carries a muxPlaybackId field; none carry the older vimeoId field that _parse_episode looks for. The existing guard if not traverse_obj(episode, 'vimeoId'): self.raise_login_required(...) therefore fires for every episode (paid or free), and yt-dlp's playlist machinery silently skips each one - which is why the run above ends with Downloading 0 items.
+This is a separate, larger defect that requires its own fix (Mux HLS URL construction with signed playback tokens) and is out of scope for this PR. It was  reported in the follow-up and being treated as a new issue.
+
 
 ## Submit Fix
+
+The pull request was submitted to the upstream repository yt-dlp/yt-dlp and can be seen at: https://github.com/yt-dlp/yt-dlp/pull/16669. The PR title follows [ie/laracasts] Fix prop data extraction after page restructure.
+
+The PR body explains the structural change in Laracast’s page as seen in the comment section of the link: https://github.com/yt-dlp/yt-dlp/issues/16654. After providing the fix, we also included a heads-up on a new issue (not included in the initial problem issue) which arose from the migration of the video content delivery network from Vimeo to Mux. 
