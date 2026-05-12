@@ -69,7 +69,8 @@ So, the fix must extract the <script> body without HTML entity decoding. The rig
 The fix has three small parts in the same file (yt_dlp/extractor/laracasts.py) with details below:
 a.	Remove imports that are no longer used: The top-level import json and two helpers from ..util (extract_attributes, get_element_html_by_id) were used only by the broken extraction chain. After the rewrite, the json module is no longer referenced anywhere in the file, and the two utility helpers are no longer called. We dropped all three from the import block so the file stays lint-clean as seen below:
 
-<img width="624" height="422" alt="Class_dg_before" src="https://github.com/user-attachments/assets/1f333141-59a5-4b85-a4c1-f4141d0f4adc" />
+<img width="468" height="125" alt="Source_a" src="https://github.com/user-attachments/assets/f5d8559e-84dd-4f7a-ae69-d62c94a84cf9" />
+
 
 b.	Rewrite the body of _get_prop_data: The old body which looked upp the <div id = “app”> and parsed its attribute, is replaced with a single call to _search_json as seen in the lines of codes below:
 
@@ -115,5 +116,7 @@ This is a separate, larger defect that requires its own fix (Mux HLS URL constru
 ## Submit Fix
 
 The pull request was submitted to the upstream repository yt-dlp/yt-dlp and can be seen at: https://github.com/yt-dlp/yt-dlp/pull/16669. The PR title follows [ie/laracasts] Fix prop data extraction after page restructure.
+
+<img width="468" height="24" alt="Submit" src="https://github.com/user-attachments/assets/40c9d614-8c2c-4cce-8815-d78e05f81f77" />
 
 The PR body explains the structural change in Laracast’s page as seen in the comment section of the link: https://github.com/yt-dlp/yt-dlp/issues/16654. After providing the fix, we also included a heads-up on a new issue (not included in the initial problem issue) which arose from the migration of the video content delivery network from Vimeo to Mux. 
