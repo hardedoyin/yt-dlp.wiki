@@ -66,9 +66,49 @@ So, the fix must extract the <script> body without HTML entity decoding. The rig
 
 ## Fix Source Code
 
+The fix has three small parts in the same file (yt_dlp/extractor/laracasts.py) with details below:
+a.	Remove imports that are no longer used: The top-level import json and two helpers from ..util (extract_attributes, get_element_html_by_id) were used only by the broken extraction chain. After the rewrite, the json module is no longer referenced anywhere in the file, and the two utility helpers are no longer called. We dropped all three from the import block so the file stays lint-clean as seen below:
+
+<img width="624" height="422" alt="Class_dg_before" src="https://github.com/user-attachments/assets/1f333141-59a5-4b85-a4c1-f4141d0f4adc" />
+
+b.	Rewrite the body of _get_prop_data: The old body which looked upp the <div id = “app”> and parsed its attribute, is replaced with a single call to _search_json as seen in the lines of codes below:
+
+<img width="468" height="94" alt="Source_b" src="https://github.com/user-attachments/assets/5a2ed25b-c185-401b-964f-547416eaf4d5" />
+
+The start_pattern r’<script[^>]*\bdata-page=”app”[^>]*>’ matched the container in an attribute-order-tolerant way (so it work whether the page renders <script data=”app” type=”application/json”> or <script type=”application/json” data-page=”app”). The \b word boundary prevents accidental matches like data-pages="app". The end_pattern r'</script>' bounds the capture. _search_json parses the captured group, and .get('props') extracts the same key the old code did. The return shape is preserved.
+
+c.	Everything else stays the same: LaracastsIE, LaracastsPlaylistIE, their _VALID_URL regexes, their _TESTS blocks, and their _real_extract methods are unchanged. _parse_episode is also unchanged.
+
+Example Result
+After applying the fix, the same command that previously crashed with an ERROR: 'NoneType' object is not subscriptable now resolves the series cleanly as seen below:
+PS C:\Users\ishol\OneDrive\Desktop\CES\yt_dlp> python -m yt_dlp -v "https://laracasts.com/series/laravel-from-scratch-2026/"
+[debug] Command-line config: ['-v', 'https://laracasts.com/series/laravel-from-scratch-2026/']
+[debug] Encodings: locale cp1252, fs utf-8, pref cp1252, out utf-8, error utf-8, screen utf-8 
+[debug] yt-dlp version stable@2026.03.17 from yt-dlp/yt-dlp [04d6974f5] (source) 
+[debug] Lazy loading extractors is disabled 
+[debug] Git HEAD: c8695f52a 
+[debug] Python 3.14.0 (CPython AMD64 64bit) - Windows-11-10.0.26200-SP0 (OpenSSL 3.0.18 30 Sep 2025) 
+[debug] exe versions: none 
+[debug] Optional libraries: certifi-2026.04.22, requests-2.33.1, sqlite3-3.50.4, urllib3-2.6.3 
+[debug] JS runtimes: none 
+[debug] Proxy map: {} 
+[debug] Request Handlers: urllib, requests 
+[debug] Plugin directories: none 
+[debug] Loaded 1864 extractors 
+[laracasts:series] Extracting URL: https://laracasts.com/series/laravel-from-scratch-2026/ 
+[laracasts:series] laravel-from-scratch-2026: Downloading webpage 
+[download] Downloading playlist: Laravel From Scratch (2026 Edition) 
+[laracasts:series] Playlist Laravel From Scratch (2026 Edition): Downloading 0 items 
+[download] Finished downloading playlist: Laravel From Scratch (2026 Edition)
+
+The TypeError is gone. The series title — Laravel From Scratch (2026 Edition) — is correctly extracted, which proves the JSON payload is being parsed cleanly and _real_extract is reaching its downstream playlist-construction logic. The Downloading 0 items line at the end is the visible effect of a separate bug we noticed during testing (described below), not a regression from this fix.
+Lint (python -m ruff check yt_dlp/extractor/laracasts.py) passes, and python -m unittest test.test_all_urls passes its full 14-test suite.
+
 
 ### Observation: Vimeo to Mux CDN Migration
+
 While testing the fix against the live page, we noticed that Laracasts has also migrated the underlying video CDN from Vimeo to Mux. Every episode in the test series now carries a muxPlaybackId field; none carry the older vimeoId field that _parse_episode looks for. The existing guard if not traverse_obj(episode, 'vimeoId'): self.raise_login_required(...) therefore fires for every episode (paid or free), and yt-dlp's playlist machinery silently skips each one - which is why the run above ends with Downloading 0 items.
+
 This is a separate, larger defect that requires its own fix (Mux HLS URL construction with signed playback tokens) and is out of scope for this PR. It was  reported in the follow-up and being treated as a new issue.
 
 
