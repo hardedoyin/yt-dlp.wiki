@@ -108,15 +108,17 @@ Lint (python -m ruff check yt_dlp/extractor/laracasts.py) passes, and python -m 
 
 ### Observation: Vimeo to Mux CDN Migration
 
-While testing the fix against the live page, we noticed that Laracasts has also migrated the underlying video CDN from Vimeo to Mux. Every episode in the test series now carries a muxPlaybackId field; none carry the older vimeoId field that _parse_episode looks for. The existing guard if not traverse_obj(episode, 'vimeoId'): self.raise_login_required(...) therefore fires for every episode (paid or free), and yt-dlp's playlist machinery silently skips each one - which is why the run above ends with Downloading 0 items.
+While testing the fix against the live page, we noticed that Laracasts has also migrated the underlying video CDN from Vimeo to Mux. Every episode in the test series now carries a _muxPlaybackId_ field; none carry the older vimeoId field that _parse_episode looks for. The existing guard if not traverse_obj(episode, 'vimeoId'): self.raise_login_required(...) therefore fires for every episode (paid or free), and yt-dlp's playlist machinery silently skips each one - which is why the run above ends with Downloading 0 items.
 
 This is a separate, larger defect that requires its own fix (Mux HLS URL construction with signed playback tokens) and is out of scope for this PR. It was  reported in the follow-up and being treated as a new issue.
 
 
 ## Submit Fix
 
-The pull request was submitted to the upstream repository yt-dlp/yt-dlp and can be seen at: https://github.com/yt-dlp/yt-dlp/pull/16669. The PR title follows [ie/laracasts] Fix prop data extraction after page restructure.
+The pull request was submitted to the upstream repository https://github.com/yt-dlp/yt-dlp and can be seen at: https://github.com/yt-dlp/yt-dlp/pull/16669. The PR title follows [ie/laracasts] Fix prop data extraction after page restructure.
 
 <img width="468" height="24" alt="Submit" src="https://github.com/user-attachments/assets/40c9d614-8c2c-4cce-8815-d78e05f81f77" />
 
-The PR body explains the structural change in Laracast’s page as seen in the comment section of the link: https://github.com/yt-dlp/yt-dlp/issues/16654. After providing the fix, we also included a heads-up on a new issue (not included in the initial problem issue) which arose from the migration of the video content delivery network from Vimeo to Mux. 
+The PR body explains the structural change in Laracast’s page as seen in the comment section of the link: https://github.com/yt-dlp/yt-dlp/issues/16654. 
+
+After providing the fix, we also included a heads-up on a new issue (not included in the initial problem issue) which arose from the migration of the video content delivery network from Vimeo to Mux.
