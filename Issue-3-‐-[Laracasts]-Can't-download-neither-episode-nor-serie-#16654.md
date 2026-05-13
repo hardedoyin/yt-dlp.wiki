@@ -71,13 +71,13 @@ TypeError: 'NoneType' object is not subscriptable
 
 The helper _get_prop_data, which reads the embedded page-data JSON from the HTML, returns None.
 
-NB: The reporter did the upstream investigation: Laracasts has restructured how its Inertia.js page-data payload is shipped to the browser. The data used to be stored as an attribute value on a <div>; it is now stored as the inner text body of a <script> tag:
+NB: The reporter did the upstream investigation: Laracasts has restructured how its Inertia.js page-data payload is shipped to the browser. The data used to be stored as an attribute value on a ``<div>``; it is now stored as the inner text body of a <script> tag:
 
-Before: <div id="app" data-page="${json}">…</div>
+Before: ``<div id="app" data-page="${json}">…</div>``
 
 After: <script data-page="app" type="application/json">${json}</script>
 
-The existing extractor still looks for the old div id="app", doesn't find it, and returns None. The issue is not OS-specific, it reproduces on every platform, and it should be fixed for all of them.
+The existing extractor still looks for the old `<div id="app">`, doesn't find it, and returns None. The issue is not OS-specific, it reproduces on every platform, and it should be fixed for all of them.
 
 
 ## Source Code Files
@@ -98,13 +98,13 @@ The fix also depends on a helper that already exists in the parent class InfoExt
 
 The goal of this fix is to make _get_prop_data work against the new page layout, while keeping its method signature and its return shape exactly the same — so neither of the two _real_extract call sites needs to change.
 
-The old _get_prop_data finds the JSON in three steps: locate <div id="app">, read its data-page attribute, parse the attribute value as JSON. After Laracasts's page restructure, the <div> no longer exists, and the JSON has moved into the body of a <script> tag. So the fix needs to locate that <script> tag and parse its body instead. This is further seen in the class diagram below:
+The old _get_prop_data finds the JSON in three steps: locate `<div id="app">`, read its data-page attribute, parse the attribute value as JSON. After Laracasts's page restructure, the <div> no longer exists, and the JSON has moved into the body of a <script> tag. So the fix needs to locate that <script> tag and parse its body instead. This is further seen in the class diagram below:
 
 
 <img width="624" height="422" alt="Class_dg_before" src="https://github.com/user-attachments/assets/fa290a74-7a76-4649-912d-c4685d31d0e7" />
 
 
-The obvious-looking approach is to swap one DOM helper for another — for example, get_element_by_attribute('data-page', 'app', webpage) — and parse what it returns. We rejected this approach for a specific reason: get_element_by_attribute decodes HTML entities (&gt; → >, &amp; → &, &quot; → ") on the inner text of the element it returns. That is the right behaviour for a normal HTML element, but it is wrong for <script type="application/json">, whose body must be passed through byte-for-byte. 
+The obvious-looking approach is to swap one DOM helper for another — for example, get_element_by_attribute('data-page', 'app', webpage) — and parse what it returns. We rejected this approach for a specific reason: get_element_by_attribute decodes HTML entities (`&gt; → >, &amp; → &, &quot; → "`) on the inner text of the element it returns. That is the right behaviour for a normal HTML element, but it is wrong for <script type="application/json">, whose body must be passed through byte-for-byte. 
 
 The Laracasts payload contains long course descriptions and code snippets with HTML-encoded characters inside JSON string literals. Once &gt; is silently rewritten to > inside one of those strings, the JSON parser hits an unexpected character and json.loads raises an error. The chain collapses back to None, and we are no better off than we started.
 
@@ -130,7 +130,7 @@ The top-level import json and two helpers from ..util (extract_attributes, get_e
 
 b.	Rewrite the body of _get_prop_data: 
 
-The old body which looked up the div id = “app” and parsed its attribute, is replaced with a single call to _search_json as seen in the lines of codes below:
+The old body which looked up the `<div id = “app”>` and parsed its attribute, is replaced with a single call to _search_json as seen in the lines of codes below:
 
 
 <img width="468" height="94" alt="Source_b" src="https://github.com/user-attachments/assets/5a2ed25b-c185-401b-964f-547416eaf4d5" />
@@ -145,7 +145,7 @@ c.	Everything else stays the same:
 LaracastsIE, LaracastsPlaylistIE, their _VALID_URL regexes, their _TESTS blocks, and their _real_extract methods are unchanged. _parse_episode is also unchanged.
 
 
-Example Result
+### Example Result
 
 After applying the fix, the same command that previously crashed with an "ERROR: 'NoneType' object is not subscriptable" now resolves the series cleanly as seen below:
 
