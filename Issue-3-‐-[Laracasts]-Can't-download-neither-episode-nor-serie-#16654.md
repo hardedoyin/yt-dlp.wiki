@@ -106,7 +106,7 @@ The old _get_prop_data finds the JSON in three steps: locate `<div id="app">`, r
 
 The obvious-looking approach is to swap one DOM helper for another — for example, get_element_by_attribute('data-page', 'app', webpage) — and parse what it returns. We rejected this approach for a specific reason: get_element_by_attribute decodes HTML entities (`&gt; → >, &amp; → &, &quot; → "`) on the inner text of the element it returns. That is the right behaviour for a normal HTML element, but it is wrong for <script type="application/json">, whose body must be passed through byte-for-byte. 
 
-The Laracasts payload contains long course descriptions and code snippets with HTML-encoded characters inside JSON string literals. Once &gt; is silently rewritten to > inside one of those strings, the JSON parser hits an unexpected character and json.loads raises an error. The chain collapses back to None, and we are no better off than we started.
+The Laracasts payload contains long course descriptions and code snippets with HTML-encoded characters inside JSON string literals. Once `&gt`; is silently rewritten to > inside one of those strings, the JSON parser hits an unexpected character and json.loads raises an error. The chain collapses back to None, and we are no better off than we started.
 
 So, the fix must extract the <script> body without HTML entity decoding. The right tool for that is the existing _search_json helper on InfoExtractor. It does exactly what we need: it uses a raw regular expression to extract the text between a start_pattern and an end_pattern, parses the captured group as JSON, and raises a clear ExtractorError if anything fails — much better than the silent None of the old code.
 
