@@ -77,7 +77,7 @@ Before: <div id="app" data-page="${json}">…</div>
 
 After: <script data-page="app" type="application/json">${json}</script>
 
-The existing extractor still looks for the old <div id="app">, doesn't find it, and returns None. The issue is not OS-specific, it reproduces on every platform, and it should be fixed for all of them.
+The existing extractor still looks for the old "<div id="app">", doesn't find it, and returns None. The issue is not OS-specific, it reproduces on every platform, and it should be fixed for all of them.
 
 
 ## Source Code Files
