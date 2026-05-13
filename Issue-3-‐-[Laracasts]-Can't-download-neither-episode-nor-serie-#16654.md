@@ -77,7 +77,7 @@ Before: <div id="app" data-page="${json}">…</div>
 
 After: <script data-page="app" type="application/json">${json}</script>
 
-The existing extractor still looks for the old "<div id="app">", doesn't find it, and returns None. The issue is not OS-specific, it reproduces on every platform, and it should be fixed for all of them.
+The existing extractor still looks for the old div id="app", doesn't find it, and returns None. The issue is not OS-specific, it reproduces on every platform, and it should be fixed for all of them.
 
 
 ## Source Code Files
@@ -130,7 +130,7 @@ The top-level import json and two helpers from ..util (extract_attributes, get_e
 
 b.	Rewrite the body of _get_prop_data: 
 
-The old body which looked up the <div id = “app”> and parsed its attribute, is replaced with a single call to _search_json as seen in the lines of codes below:
+The old body which looked up the div id = “app” and parsed its attribute, is replaced with a single call to _search_json as seen in the lines of codes below:
 
 
 <img width="468" height="94" alt="Source_b" src="https://github.com/user-attachments/assets/5a2ed25b-c185-401b-964f-547416eaf4d5" />
