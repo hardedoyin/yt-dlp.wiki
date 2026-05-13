@@ -68,12 +68,16 @@ So, the fix must extract the <script> body without HTML entity decoding. The rig
 
 The fix has three small parts in the same file (yt_dlp/extractor/laracasts.py) with details below:
 
-a.	Remove imports that are no longer used: The top-level import json and two helpers from ..util (extract_attributes, get_element_html_by_id) were used only by the broken extraction chain. After the rewrite, the json module was no longer referenced anywhere in the file, and the two utility helpers were no longer called. We dropped all three from the import block so the file stays lint-clean as seen below:
+a.	Remove imports that are no longer used: 
+
+The top-level import json and two helpers from ..util (extract_attributes, get_element_html_by_id) were used only by the broken extraction chain. After the rewrite, the json module was no longer referenced anywhere in the file, and the two utility helpers were no longer called. We dropped all three from the import block so the file stays lint-clean as seen below:
 
 <img width="468" height="125" alt="Source_a" src="https://github.com/user-attachments/assets/f5d8559e-84dd-4f7a-ae69-d62c94a84cf9" />
 
 
-b.	Rewrite the body of _get_prop_data: The old body which looked up the <div id = “app”> and parsed its attribute, is replaced with a single call to _search_json as seen in the lines of codes below:
+b.	Rewrite the body of _get_prop_data: 
+
+The old body which looked up the <div id = “app”> and parsed its attribute, is replaced with a single call to _search_json as seen in the lines of codes below:
 
 <img width="468" height="94" alt="Source_b" src="https://github.com/user-attachments/assets/5a2ed25b-c185-401b-964f-547416eaf4d5" />
 
@@ -82,7 +86,9 @@ The start_pattern r’<script[^>]*\bdata-page=”app”[^>]*>’ matched the con
 The \b word boundary prevents accidental matches like data-pages="app". The end_pattern r'</script>' bounds the capture. _search_json parses the captured group, and .get('props') extracts the same key the old code did. The return shape is preserved.
 
 
-c.	Everything else stays the same: LaracastsIE, LaracastsPlaylistIE, their _VALID_URL regexes, their _TESTS blocks, and their _real_extract methods are unchanged. _parse_episode is also unchanged.
+c.	Everything else stays the same: 
+
+LaracastsIE, LaracastsPlaylistIE, their _VALID_URL regexes, their _TESTS blocks, and their _real_extract methods are unchanged. _parse_episode is also unchanged.
 
 
 Example Result
@@ -90,23 +96,41 @@ Example Result
 After applying the fix, the same command that previously crashed with an "ERROR: 'NoneType' object is not subscriptable" now resolves the series cleanly as seen below:
 
 PS C:\Users\ishol\OneDrive\Desktop\CES\yt_dlp> python -m yt_dlp -v "https://laracasts.com/series/laravel-from-scratch-2026/"
+
 [debug] Command-line config: ['-v', 'https://laracasts.com/series/laravel-from-scratch-2026/']
+
 [debug] Encodings: locale cp1252, fs utf-8, pref cp1252, out utf-8, error utf-8, screen utf-8 
+
 [debug] yt-dlp version stable@2026.03.17 from yt-dlp/yt-dlp [04d6974f5] (source) 
+
 [debug] Lazy loading extractors is disabled 
+
 [debug] Git HEAD: c8695f52a 
+
 [debug] Python 3.14.0 (CPython AMD64 64bit) - Windows-11-10.0.26200-SP0 (OpenSSL 3.0.18 30 Sep 2025) 
+
 [debug] exe versions: none 
+
 [debug] Optional libraries: certifi-2026.04.22, requests-2.33.1, sqlite3-3.50.4, urllib3-2.6.3 
+
 [debug] JS runtimes: none 
+
 [debug] Proxy map: {} 
+
 [debug] Request Handlers: urllib, requests 
+
 [debug] Plugin directories: none 
+
 [debug] Loaded 1864 extractors 
+
 [laracasts:series] Extracting URL: https://laracasts.com/series/laravel-from-scratch-2026/ 
+
 [laracasts:series] laravel-from-scratch-2026: Downloading webpage 
+
 [download] Downloading playlist: Laravel From Scratch (2026 Edition) 
+
 [laracasts:series] Playlist Laravel From Scratch (2026 Edition): Downloading 0 items 
+
 [download] Finished downloading playlist: Laravel From Scratch (2026 Edition)
 
 The TypeError is gone. The series title — Laravel From Scratch (2026 Edition) — is correctly extracted, which proves the JSON payload is being parsed cleanly and _real_extract is reaching its downstream playlist-construction logic. 
